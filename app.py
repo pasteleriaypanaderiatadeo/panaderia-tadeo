@@ -76,33 +76,34 @@ def inicializar_catalogo():
 
 inicializar_catalogo()
 
-# CSS para forzar 2 columnas reales en celular sin que se apilen una debajo de otra
+# CSS Responsivo exacto para 2 columnas ajustadas en móvil sin desbordarse
 st.markdown("""
 <style>
     .block-container {
         padding-top: 1.2rem;
         padding-bottom: 2rem;
-        padding-left: 0.8rem;
-        padding-right: 0.8rem;
-        max-width: 750px;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        max-width: 700px;
     }
-    /* Fuerza a las columnas de botones a mantenerse en 2 columnas en pantallas de celular */
     @media (max-width: 640px) {
         div[data-testid="stHorizontalBlock"] {
+            display: flex !important;
             flex-direction: row !important;
             flex-wrap: nowrap !important;
-            gap: 0.4rem !important;
+            gap: 0.45rem !important;
+            width: 100% !important;
         }
         div[data-testid="stHorizontalBlock"] > div[data-testid="column"] {
-            width: 50% !important;
-            flex: 1 1 50% !important;
+            flex: 1 1 0px !important;
+            width: auto !important;
             min-width: 0 !important;
         }
     }
     div.stButton > button {
         width: 100% !important;
-        min-height: 56px;
-        font-size: 14px;
+        min-height: 54px;
+        font-size: 13.5px;
         font-weight: bold;
         border-radius: 10px;
         padding: 4px 6px;
@@ -119,8 +120,6 @@ if "carrito" not in st.session_state:
     st.session_state.carrito = {}
 if "ultimo_ticket" not in st.session_state:
     st.session_state.ultimo_ticket = None
-if "cant_agregar" not in st.session_state:
-    st.session_state.cant_agregar = 1
 
 # ==========================================
 # 1. PANTALLA DE SELECCIÓN DE PERFIL
@@ -154,7 +153,7 @@ if st.session_state.perfil is None:
 # 2. PUNTO DE VENTA (CAJA)
 # ==========================================
 elif st.session_state.perfil == "POS":
-    c_salir, c_titulo = st.columns([1, 2])
+    c_salir, c_titulo = st.columns([1, 2.5])
     with c_salir:
         if st.button("⬅ Salir"):
             st.session_state.perfil = None
@@ -163,7 +162,7 @@ elif st.session_state.perfil == "POS":
     with c_titulo:
         st.markdown("### 🛒 Caja - Tadeo")
 
-    # Resumen rápido de cuenta arriba
+    # Resumen rápido de cuenta arriba (con editor directo de piezas por producto)
     total_actual = sum(d["precio"] * d["cantidad"] for d in st.session_state.carrito.values())
     piezas_actual = sum(d["cantidad"] for d in st.session_state.carrito.values())
     
@@ -173,7 +172,7 @@ elif st.session_state.perfil == "POS":
         else:
             for nom, d in list(st.session_state.carrito.items()):
                 sub = d["precio"] * d["cantidad"]
-                r1, r2 = st.columns([2, 1.3])
+                r1, r2 = st.columns([1.8, 1.2])
                 r1.markdown(f"**{nom}**\n`${d['precio']:.2f}` c/u → **${sub:.2f}**")
                 nueva_c = r2.number_input("Pzas", min_value=0, step=1, value=int(d["cantidad"]), key=f"qty_{nom}", label_visibility="collapsed")
                 if nueva_c != d["cantidad"]:
@@ -246,22 +245,6 @@ elif st.session_state.perfil == "POS":
     busqueda = st.text_input("🔍 Buscar pan rápido:", placeholder="Escribe el nombre...")
     cat_sel = st.selectbox("📂 Categoría:", CATEGORIAS)
 
-    # Selector rápido de cantidad antes de tocar el pan
-    st.markdown("**🔢 Piezas a agregar por toque:**")
-    q_cols = st.columns(5)
-    rapidos = [1, 2, 5, 10, 15]
-    for idx, num in enumerate(rapidos):
-        with q_cols[idx]:
-            marca = f"✅ {num}" if st.session_state.cant_agregar == num else f"{num}"
-            if st.button(marca, key=f"q_{num}"):
-                st.session_state.cant_agregar = num
-                st.rerun()
-
-    cant_manual = st.number_input("O escribe otra cantidad exacta:", min_value=1, step=1, value=int(st.session_state.cant_agregar))
-    if cant_manual != st.session_state.cant_agregar:
-        st.session_state.cant_agregar = cant_manual
-        st.rerun()
-
     conn = get_conn()
     c = conn.cursor(cursor_factory=RealDictCursor)
     if busqueda.strip():
@@ -271,14 +254,12 @@ elif st.session_state.perfil == "POS":
     panes = c.fetchall()
     conn.close()
 
-    # Botones siempre en 2 columnas (tanto en PC como en celular)
+    # Botones en 2 columnas bien ajustadas
     def agregar_pan_carrito(nombre, precio):
-        cant = st.session_state.cant_agregar
         if nombre in st.session_state.carrito:
-            st.session_state.carrito[nombre]["cantidad"] += cant
+            st.session_state.carrito[nombre]["cantidad"] += 1
         else:
-            st.session_state.carrito[nombre] = {"precio": float(precio), "cantidad": cant}
-        st.session_state.cant_agregar = 1 # Regresa a 1 automáticamente tras agregar
+            st.session_state.carrito[nombre] = {"precio": float(precio), "cantidad": 1}
 
     for i in range(0, len(panes), 2):
         col_a, col_b = st.columns(2)
@@ -301,7 +282,7 @@ elif st.session_state.perfil in ["MAÑANA", "NOCHE"]:
     turno = st.session_state.perfil
     fecha_hoy = ahora_mx().strftime("%Y-%m-%d")
 
-    c_salir, c_titulo = st.columns([1, 2])
+    c_salir, c_titulo = st.columns([1, 2.5])
     with c_salir:
         if st.button("⬅ Salir"):
             st.session_state.perfil = None
@@ -347,7 +328,7 @@ elif st.session_state.perfil in ["MAÑANA", "NOCHE"]:
 # 4. ADMINISTRADOR
 # ==========================================
 elif st.session_state.perfil == "ADMIN":
-    c_salir, c_titulo = st.columns([1, 2])
+    c_salir, c_titulo = st.columns([1, 2.5])
     with c_salir:
         if st.button("⬅ Salir"):
             st.session_state.perfil = None
