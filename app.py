@@ -76,7 +76,7 @@ def inicializar_catalogo():
 
 inicializar_catalogo()
 
-# CSS estricto para celular: elimina desbordamiento horizontal y centra 2 columnas exactas
+# CSS Responsivo y Compacto para móvil
 st.markdown("""
 <style>
     html, body, [data-testid="stAppViewContainer"] {
@@ -88,37 +88,37 @@ st.markdown("""
         padding-bottom: 2rem !important;
         padding-left: 0.6rem !important;
         padding-right: 0.6rem !important;
-        max-width: 100% !important;
+        max-width: 700px !important;
         width: 100% !important;
         box-sizing: border-box !important;
     }
-    div[data-testid="stHorizontalBlock"] {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        align-items: center !important;
-        gap: 0.4rem !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        box-sizing: border-box !important;
-    }
-    div[data-testid="stHorizontalBlock"] > div[data-testid="column"],
-    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
-        flex: 1 1 0% !important;
-        width: 0% !important;
-        min-width: 0 !important;
-        max-width: 100% !important;
-        box-sizing: border-box !important;
+    @media (max-width: 640px) {
+        div[data-testid="stHorizontalBlock"] {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            gap: 0.3rem !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        div[data-testid="stHorizontalBlock"] > div[data-testid="column"],
+        div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+        }
     }
     div[data-testid="stElementContainer"],
     div.stButton {
         width: 100% !important;
         max-width: 100% !important;
     }
+    /* Botones del catálogo de panes */
     div.stButton > button {
         width: 100% !important;
-        min-height: 52px !important;
-        font-size: 13px !important;
+        min-height: 50px !important;
+        font-size: 13.5px !important;
         font-weight: bold !important;
         border-radius: 10px !important;
         padding: 4px 6px !important;
@@ -126,6 +126,14 @@ st.markdown("""
         word-break: break-word !important;
         line-height: 1.2 !important;
         margin: 0 !important;
+    }
+    /* Botones chiquitos - y + dentro del Ticket */
+    [data-testid="stExpander"] div[data-testid="stHorizontalBlock"] div.stButton > button {
+        min-height: 30px !important;
+        height: 30px !important;
+        font-size: 14px !important;
+        padding: 0px 2px !important;
+        border-radius: 6px !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -166,10 +174,10 @@ if st.session_state.perfil is None:
                 st.error("PIN incorrecto")
 
 # ==========================================
-# 2. PUNTO DE VENTA (CAJA)
+# 2. PUNTO DE VENTA (CAJA COMPACTA)
 # ==========================================
 elif st.session_state.perfil == "POS":
-    c_salir, c_titulo = st.columns([1, 2.2])
+    c_salir, c_titulo = st.columns([1, 2.5])
     with c_salir:
         if st.button("⬅ Salir"):
             st.session_state.perfil = None
@@ -185,25 +193,35 @@ elif st.session_state.perfil == "POS":
         if not st.session_state.carrito:
             st.info("Toca un pan abajo para agregarlo.")
         else:
+            # Una sola fila compacta: [Nombre y Subtotal a la izquierda] | [- 1 + a la derecha]
             for nom, d in list(st.session_state.carrito.items()):
                 sub = d["precio"] * d["cantidad"]
-                st.markdown(f"**{nom}** — `${d['precio']:.2f}` c/u = **${sub:.2f}**")
-                b_menos, b_cant, b_mas = st.columns([1, 1.2, 1])
-                with b_menos:
-                    if st.button("➖", key=f"menos_{nom}"):
+                col_info, col_menos, col_num, col_mas = st.columns([3.6, 0.75, 0.65, 0.75])
+                with col_info:
+                    st.markdown(
+                        f"<div style='font-size:13.5px; line-height:1.15;'>"
+                        f"<b>{nom}</b> — <span style='color:#2E7D32; font-weight:bold;'>${sub:.2f}</span>"
+                        f"</div>",
+                        unsafe_allow_html=True
+                    )
+                with col_menos:
+                    if st.button("−", key=f"menos_{nom}"):
                         st.session_state.carrito[nom]["cantidad"] -= 1
                         if st.session_state.carrito[nom]["cantidad"] <= 0:
                             del st.session_state.carrito[nom]
                         st.rerun()
-                with b_cant:
-                    st.markdown(f"<div style='text-align:center; font-size:18px; font-weight:bold; padding-top:10px;'>{d['cantidad']} pzas</div>", unsafe_allow_html=True)
-                with b_mas:
-                    if st.button("➕", key=f"mas_{nom}"):
+                with col_num:
+                    st.markdown(
+                        f"<div style='text-align:center; font-size:14px; font-weight:bold;'>{d['cantidad']}</div>",
+                        unsafe_allow_html=True
+                    )
+                with col_mas:
+                    if st.button("+", key=f"mas_{nom}"):
                         st.session_state.carrito[nom]["cantidad"] += 1
                         st.rerun()
-                st.markdown("<hr style='margin: 6px 0; border-top: 1px solid #eee;'>", unsafe_allow_html=True)
+                st.markdown("<hr style='margin: 3px 0; border-top: 1px solid #eee;'>", unsafe_allow_html=True)
 
-            st.markdown(f"### TOTAL: ${total_actual:.2f}")
+            st.markdown(f"<div style='font-size:19px; font-weight:bold; color:#1B5E20; margin: 6px 0;'>TOTAL: ${total_actual:.2f}</div>", unsafe_allow_html=True)
             pago = st.number_input("¿Con cuánto paga el cliente? ($)", min_value=0.0, step=10.0, value=float(total_actual))
             cambio = pago - total_actual
             if cambio >= 0:
@@ -298,7 +316,7 @@ elif st.session_state.perfil in ["MAÑANA", "NOCHE"]:
     turno = st.session_state.perfil
     fecha_hoy = ahora_mx().strftime("%Y-%m-%d")
 
-    c_salir, c_titulo = st.columns([1, 2.2])
+    c_salir, c_titulo = st.columns([1, 2.5])
     with c_salir:
         if st.button("⬅ Salir"):
             st.session_state.perfil = None
@@ -344,7 +362,7 @@ elif st.session_state.perfil in ["MAÑANA", "NOCHE"]:
 # 4. ADMINISTRADOR
 # ==========================================
 elif st.session_state.perfil == "ADMIN":
-    c_salir, c_titulo = st.columns([1, 2.2])
+    c_salir, c_titulo = st.columns([1, 2.5])
     with c_salir:
         if st.button("⬅ Salir"):
             st.session_state.perfil = None
