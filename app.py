@@ -76,40 +76,56 @@ def inicializar_catalogo():
 
 inicializar_catalogo()
 
-# CSS Responsivo exacto para 2 columnas ajustadas en móvil sin desbordarse
+# CSS estricto para celular: elimina desbordamiento horizontal y centra 2 columnas exactas
 st.markdown("""
 <style>
-    .block-container {
-        padding-top: 1.2rem;
-        padding-bottom: 2rem;
-        padding-left: 0.75rem;
-        padding-right: 0.75rem;
-        max-width: 700px;
+    html, body, [data-testid="stAppViewContainer"] {
+        overflow-x: hidden !important;
+        max-width: 100vw !important;
     }
-    @media (max-width: 640px) {
-        div[data-testid="stHorizontalBlock"] {
-            display: flex !important;
-            flex-direction: row !important;
-            flex-wrap: nowrap !important;
-            gap: 0.45rem !important;
-            width: 100% !important;
-        }
-        div[data-testid="stHorizontalBlock"] > div[data-testid="column"] {
-            flex: 1 1 0px !important;
-            width: auto !important;
-            min-width: 0 !important;
-        }
+    .block-container {
+        padding-top: 1rem !important;
+        padding-bottom: 2rem !important;
+        padding-left: 0.6rem !important;
+        padding-right: 0.6rem !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    div[data-testid="stHorizontalBlock"] {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 0.4rem !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="column"],
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        flex: 1 1 0% !important;
+        width: 0% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    div[data-testid="stElementContainer"],
+    div.stButton {
+        width: 100% !important;
+        max-width: 100% !important;
     }
     div.stButton > button {
         width: 100% !important;
-        min-height: 54px;
-        font-size: 13.5px;
-        font-weight: bold;
-        border-radius: 10px;
-        padding: 4px 6px;
-        white-space: normal;
-        word-wrap: break-word;
-        line-height: 1.2;
+        min-height: 52px !important;
+        font-size: 13px !important;
+        font-weight: bold !important;
+        border-radius: 10px !important;
+        padding: 4px 6px !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -125,8 +141,8 @@ if "ultimo_ticket" not in st.session_state:
 # 1. PANTALLA DE SELECCIÓN DE PERFIL
 # ==========================================
 if st.session_state.perfil is None:
-    st.markdown("<h2 style='text-align: center; color: #5C3A21;'>🥐 Panadería y pastelería Tadeo 🎂</h2>", unsafe_allow_html=True)
-    st.markdown("<p style='text-align: center; font-size: 16px;'>Selecciona tu perfil para comenzar:</p>", unsafe_allow_html=True)
+    st.markdown("<h3 style='text-align: center; color: #5C3A21;'>🥐 Panadería y pastelería Tadeo 🎂</h3>", unsafe_allow_html=True)
+    st.markdown("<p style='text-align: center; font-size: 15px;'>Selecciona tu perfil para comenzar:</p>", unsafe_allow_html=True)
 
     if st.button("🛒 PUNTO DE VENTA (Caja)"):
         st.session_state.perfil = "POS"
@@ -153,41 +169,45 @@ if st.session_state.perfil is None:
 # 2. PUNTO DE VENTA (CAJA)
 # ==========================================
 elif st.session_state.perfil == "POS":
-    c_salir, c_titulo = st.columns([1, 2.5])
+    c_salir, c_titulo = st.columns([1, 2.2])
     with c_salir:
         if st.button("⬅ Salir"):
             st.session_state.perfil = None
             st.session_state.carrito = {}
             st.rerun()
     with c_titulo:
-        st.markdown("### 🛒 Caja - Tadeo")
+        st.markdown("#### 🛒 Caja - Tadeo")
 
-    # Resumen rápido de cuenta arriba (con editor directo de piezas por producto)
     total_actual = sum(d["precio"] * d["cantidad"] for d in st.session_state.carrito.values())
     piezas_actual = sum(d["cantidad"] for d in st.session_state.carrito.values())
     
-    with st.expander(f"🧾 VER TICKET Y COBRAR  |  {piezas_actual} pzas  —  TOTAL: ${total_actual:.2f}", expanded=(piezas_actual > 0)):
+    with st.expander(f"🧾 TICKET ({piezas_actual} pzas) — TOTAL: ${total_actual:.2f}", expanded=(piezas_actual > 0)):
         if not st.session_state.carrito:
-            st.info("Aún no agregas panes al ticket.")
+            st.info("Toca un pan abajo para agregarlo.")
         else:
             for nom, d in list(st.session_state.carrito.items()):
                 sub = d["precio"] * d["cantidad"]
-                r1, r2 = st.columns([1.8, 1.2])
-                r1.markdown(f"**{nom}**\n`${d['precio']:.2f}` c/u → **${sub:.2f}**")
-                nueva_c = r2.number_input("Pzas", min_value=0, step=1, value=int(d["cantidad"]), key=f"qty_{nom}", label_visibility="collapsed")
-                if nueva_c != d["cantidad"]:
-                    if nueva_c == 0:
-                        del st.session_state.carrito[nom]
-                    else:
-                        st.session_state.carrito[nom]["cantidad"] = nueva_c
-                    st.rerun()
+                st.markdown(f"**{nom}** — `${d['precio']:.2f}` c/u = **${sub:.2f}**")
+                b_menos, b_cant, b_mas = st.columns([1, 1.2, 1])
+                with b_menos:
+                    if st.button("➖", key=f"menos_{nom}"):
+                        st.session_state.carrito[nom]["cantidad"] -= 1
+                        if st.session_state.carrito[nom]["cantidad"] <= 0:
+                            del st.session_state.carrito[nom]
+                        st.rerun()
+                with b_cant:
+                    st.markdown(f"<div style='text-align:center; font-size:18px; font-weight:bold; padding-top:10px;'>{d['cantidad']} pzas</div>", unsafe_allow_html=True)
+                with b_mas:
+                    if st.button("➕", key=f"mas_{nom}"):
+                        st.session_state.carrito[nom]["cantidad"] += 1
+                        st.rerun()
+                st.markdown("<hr style='margin: 6px 0; border-top: 1px solid #eee;'>", unsafe_allow_html=True)
 
-            st.divider()
-            st.markdown(f"### TOTAL A COBRAR: ${total_actual:.2f}")
+            st.markdown(f"### TOTAL: ${total_actual:.2f}")
             pago = st.number_input("¿Con cuánto paga el cliente? ($)", min_value=0.0, step=10.0, value=float(total_actual))
             cambio = pago - total_actual
             if cambio >= 0:
-                st.success(f"**Cambio a entregar: ${cambio:.2f}**")
+                st.success(f"**Cambio: ${cambio:.2f}**")
             else:
                 st.error(f"**Falta: ${abs(cambio):.2f}**")
 
@@ -239,9 +259,6 @@ elif st.session_state.perfil == "POS":
         with st.expander("📄 Ver último ticket cobrado"):
             st.code(st.session_state.ultimo_ticket)
 
-    st.divider()
-
-    # Buscador y Categoría
     busqueda = st.text_input("🔍 Buscar pan rápido:", placeholder="Escribe el nombre...")
     cat_sel = st.selectbox("📂 Categoría:", CATEGORIAS)
 
@@ -254,7 +271,6 @@ elif st.session_state.perfil == "POS":
     panes = c.fetchall()
     conn.close()
 
-    # Botones en 2 columnas bien ajustadas
     def agregar_pan_carrito(nombre, precio):
         if nombre in st.session_state.carrito:
             st.session_state.carrito[nombre]["cantidad"] += 1
@@ -282,13 +298,13 @@ elif st.session_state.perfil in ["MAÑANA", "NOCHE"]:
     turno = st.session_state.perfil
     fecha_hoy = ahora_mx().strftime("%Y-%m-%d")
 
-    c_salir, c_titulo = st.columns([1, 2.5])
+    c_salir, c_titulo = st.columns([1, 2.2])
     with c_salir:
         if st.button("⬅ Salir"):
             st.session_state.perfil = None
             st.rerun()
     with c_titulo:
-        st.markdown(f"### {'🌅' if turno=='MAÑANA' else '🌙'} {turno} ({fecha_hoy})")
+        st.markdown(f"#### {'🌅' if turno=='MAÑANA' else '🌙'} {turno} ({fecha_hoy})")
 
     conn = get_conn()
     c = conn.cursor(cursor_factory=RealDictCursor)
@@ -328,13 +344,13 @@ elif st.session_state.perfil in ["MAÑANA", "NOCHE"]:
 # 4. ADMINISTRADOR
 # ==========================================
 elif st.session_state.perfil == "ADMIN":
-    c_salir, c_titulo = st.columns([1, 2.5])
+    c_salir, c_titulo = st.columns([1, 2.2])
     with c_salir:
         if st.button("⬅ Salir"):
             st.session_state.perfil = None
             st.rerun()
     with c_titulo:
-        st.markdown("### 📊 Admin - Tadeo")
+        st.markdown("#### 📊 Admin - Tadeo")
 
     tab1, tab2, tab3 = st.tabs(["📊 Ventas", "📋 Cuadre", "🥖 Clases y Precios"])
 
