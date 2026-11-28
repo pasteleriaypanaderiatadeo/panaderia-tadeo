@@ -121,9 +121,9 @@ if st.session_state.perfil is None:
             st.rerun()
         st.write("")
         with st.expander("📊 ADMINISTRADOR (Reportes y Precios)"):
-            pin = st.text_input("Ingresa PIN (1234):", type="password")
+            pin = st.text_input("Ingresa PIN (--):", type="password")
             if st.button("Entrar como Admin"):
-                if pin == "1234":
+                if pin == "246":
                     st.session_state.perfil = "ADMIN"
                     st.rerun()
                 else:
