@@ -76,7 +76,7 @@ def inicializar_catalogo():
 
 inicializar_catalogo()
 
-# CSS Responsivo y Compacto para móvil
+# CSS Responsivo y Compacto para móvil + Input de cantidad tocable
 st.markdown("""
 <style>
     html, body, [data-testid="stAppViewContainer"] {
@@ -98,7 +98,7 @@ st.markdown("""
             flex-direction: row !important;
             flex-wrap: nowrap !important;
             align-items: center !important;
-            gap: 0.3rem !important;
+            gap: 0.25rem !important;
             width: 100% !important;
             max-width: 100% !important;
             box-sizing: border-box !important;
@@ -129,10 +129,20 @@ st.markdown("""
     }
     /* Botones chiquitos - y + dentro del Ticket */
     [data-testid="stExpander"] div[data-testid="stHorizontalBlock"] div.stButton > button {
-        min-height: 30px !important;
-        height: 30px !important;
+        min-height: 32px !important;
+        height: 32px !important;
         font-size: 14px !important;
         padding: 0px 2px !important;
+        border-radius: 6px !important;
+    }
+    /* Cajita numérica central tocable dentro del Ticket */
+    [data-testid="stExpander"] div[data-testid="stHorizontalBlock"] div[data-testid="stTextInput"] input {
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 0px 2px !important;
+        text-align: center !important;
+        font-weight: bold !important;
+        font-size: 14px !important;
         border-radius: 6px !important;
     }
 </style>
@@ -193,10 +203,10 @@ elif st.session_state.perfil == "POS":
         if not st.session_state.carrito:
             st.info("Toca un pan abajo para agregarlo.")
         else:
-            # Una sola fila compacta: [Nombre y Subtotal a la izquierda] | [- 1 + a la derecha]
+            # Una sola fila compacta: [Nombre y Subtotal] | [−] [Campo editable con teclado] [+]
             for nom, d in list(st.session_state.carrito.items()):
                 sub = d["precio"] * d["cantidad"]
-                col_info, col_menos, col_num, col_mas = st.columns([3.6, 0.75, 0.65, 0.75])
+                col_info, col_menos, col_num, col_mas = st.columns([3.3, 0.7, 0.95, 0.7])
                 with col_info:
                     st.markdown(
                         f"<div style='font-size:13.5px; line-height:1.15;'>"
@@ -211,10 +221,23 @@ elif st.session_state.perfil == "POS":
                             del st.session_state.carrito[nom]
                         st.rerun()
                 with col_num:
-                    st.markdown(
-                        f"<div style='text-align:center; font-size:14px; font-weight:bold;'>{d['cantidad']}</div>",
-                        unsafe_allow_html=True
+                    # Campo tocable que abre el teclado al seleccionarlo
+                    val_txt = st.text_input(
+                        "Cant",
+                        value=str(d["cantidad"]),
+                        key=f"inp_{nom}_{d['cantidad']}",
+                        label_visibility="collapsed"
                     )
+                    if val_txt.strip() != str(d["cantidad"]):
+                        try:
+                            nueva_cant = int(val_txt.strip())
+                            if nueva_cant <= 0:
+                                del st.session_state.carrito[nom]
+                            else:
+                                st.session_state.carrito[nom]["cantidad"] = nueva_cant
+                            st.rerun()
+                        except ValueError:
+                            pass
                 with col_mas:
                     if st.button("+", key=f"mas_{nom}"):
                         st.session_state.carrito[nom]["cantidad"] += 1
